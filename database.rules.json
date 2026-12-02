@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "empleados": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'nombre', 'correo', 'salario']) && newData.child('uid').val() === auth.uid)",
+        "uid": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0)"
+        },
+        "nombre": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().replace(' ', '').length > 0 && newData.val().length <= 60)"
+        },
+        "correo": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/))"
+        },
+        "salario": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() > 0)"
+        }
+      }
+    },
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}

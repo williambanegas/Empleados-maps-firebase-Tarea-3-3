@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Theme Colors -->
+    <color name="header_pine">#102F2A</color>
+    <color name="header_mint">#C7EADD</color>
+    <color name="header_cream">#F0FAF5</color>
+    <color name="primary_green">#164D3C</color>
+    <color name="primary_green_dark">#103A2D</color>
+    <color name="background_light">#F4F6F0</color>
+    <color name="surface_white">#FCFDF9</color>
+    <color name="text_dark">#192920</color>
+    <color name="text_muted">#485A51</color>
+    <color name="error_red">#9D302C</color>
+</resources>
