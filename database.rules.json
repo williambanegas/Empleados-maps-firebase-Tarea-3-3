@@ -6,7 +6,7 @@
       ".read": "auth != null",
       "$id": {
         ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
-        ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'nombre', 'correo', 'salario']) && newData.child('uid').val() === auth.uid)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'nombre', 'correo', 'salario', 'latitud', 'longitud']) && newData.child('uid').val() === auth.uid)",
         "uid": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0)"
         },
@@ -18,6 +18,12 @@
         },
         "salario": {
           ".validate": "!newData.exists() || (newData.isNumber() && newData.val() > 0)"
+        },
+        "latitud": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= -90 && newData.val() <= 90)"
+        },
+        "longitud": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= -180 && newData.val() <= 180)"
         }
       }
     },

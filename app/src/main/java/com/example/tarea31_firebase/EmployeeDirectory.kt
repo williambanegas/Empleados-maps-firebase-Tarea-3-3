@@ -87,6 +87,7 @@ internal fun EmployeeDirectory(
     onQueryChange: (String) -> Unit,
     onNew: () -> Unit,
     onOpen: (Employee) -> Unit,
+    onOpenMap: () -> Unit,
     onRetry: () -> Unit,
     onLogout: () -> Unit,
     onCrashTest: () -> Unit,
@@ -117,7 +118,7 @@ internal fun EmployeeDirectory(
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val compact = maxHeight < 470.dp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                DirectoryHeader(connection, compact, onLogout, onCrashTest)
+                DirectoryHeader(connection, compact, onOpenMap, onLogout, onCrashTest)
 
                 Column(
                     Modifier
@@ -229,6 +230,7 @@ internal fun EmployeeDirectory(
 private fun DirectoryHeader(
     connection: ConnectionStatus,
     compact: Boolean,
+    onOpenMap: () -> Unit,
     onLogout: () -> Unit,
     onCrashTest: () -> Unit,
 ) {
@@ -282,8 +284,15 @@ private fun DirectoryHeader(
                     modifier = Modifier.semantics { heading() }.weight(1f, fill = false),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onOpenMap) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DirectoryIcon(DirectorySymbol.MAP, "Mapa", tint = HeaderMint)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Mapa", color = HeaderMint, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                     TextButton(onClick = onCrashTest) {
-                        Text("Probar Crash", color = Color(0xFFFFCB8E), style = MaterialTheme.typography.labelMedium)
+                        Text("Crash", color = Color(0xFFFFCB8E), style = MaterialTheme.typography.labelMedium)
                     }
                     TextButton(onClick = onLogout) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -496,7 +505,7 @@ private fun DirectoryPreview() {
     Tarea31_FirebaseTheme {
         EmployeeDirectory(
             samples, ConnectionStatus.ONLINE, true, null, false, "",
-            onQueryChange = {}, onNew = {}, onOpen = {}, onRetry = {}, onLogout = {}, onCrashTest = {},
+            onQueryChange = {}, onNew = {}, onOpen = {}, onOpenMap = {}, onRetry = {}, onLogout = {}, onCrashTest = {},
         )
     }
 }

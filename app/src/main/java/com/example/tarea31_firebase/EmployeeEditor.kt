@@ -1,6 +1,10 @@
 package com.example.tarea31_firebase
 
+import android.Manifest
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -34,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -52,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -72,18 +79,69 @@ internal fun EmployeeEditor(
     connection: ConnectionStatus,
     writing: Boolean,
     onChange: (EmployeeField, String) -> Unit,
+    onLatChange: (String) -> Unit,
+    onLngChange: (String) -> Unit,
+    onSetCoordinates: (Double, Double) -> Unit,
     onBack: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val context = LocalContext.current
     val employee = state.employee
     val creating = employee.id.isEmpty()
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var showCalendar by rememberSaveable { mutableStateOf(false) }
+    var showRationaleDialog by rememberSaveable { mutableStateOf(false) }
+
     val fieldLocations = remember { EmployeeField.entries.associateWith { BringIntoViewRequester() } }
     val firstError = state.errors.keys.firstOrNull()
+
+    fun fetchLocation() {
+        LocationHelper.fetchCurrentLocation(
+            context = context,
+            onSuccess = { loc ->
+                onSetCoordinates(loc.latitude, loc.longitude)
+                Toast.makeText(
+                    context,
+                    "Ubicación obtenida exitosamente: ${loc.latitude}, ${loc.longitude}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onError = { error ->
+                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            }
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (fineGranted || coarseGranted) {
+            val type = if (fineGranted) "precisa" else "aproximada"
+            Toast.makeText(context, "Ubicación $type concedida. Obteniendo posición GPS...", Toast.LENGTH_SHORT).show()
+            fetchLocation()
+        } else {
+            Toast.makeText(
+                context,
+                "Permiso de ubicación denegado. La app continúa funcionando normalmente; puedes ingresar las coordenadas manualmente.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    fun handleGetLocationClick() {
+        if (LocationHelper.hasAnyLocationPermission(context)) {
+            fetchLocation()
+        } else {
+            showRationaleDialog = true
+        }
+    }
 
     BackHandler(onBack = onBack)
     LaunchedEffect(firstError) {
@@ -176,7 +234,7 @@ internal fun EmployeeEditor(
                     }
                 } else {
                     Text(
-                        "Todos los campos son obligatorios. El ID se genera al guardar.",
+                        "Todos los campos principales son obligatorios. El ID se genera al guardar.",
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -233,6 +291,70 @@ internal fun EmployeeEditor(
                     }
                 }
 
+                // Ubicación GPS
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "Ubicación (GPS)",
+                    modifier = Modifier.semantics { heading() },
+                    color = colors.primary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Puedes obtener la posición actual vía GPS o ingresar las coordenadas manualmente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = ::handleGetLocationClick,
+                    enabled = !writing,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    DirectoryIcon(DirectorySymbol.LOCATION, "Ubicación actual", tint = colors.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Obtener mi ubicación actual")
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = state.latText,
+                        onValueChange = onLatChange,
+                        modifier = Modifier.weight(1f),
+                        enabled = !writing,
+                        label = { Text("Latitud") },
+                        placeholder = { Text("Ej. 19.4326") },
+                        supportingText = state.latError?.let { { Text(it) } },
+                        isError = state.latError != null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next
+                        )
+                    )
+                    OutlinedTextField(
+                        value = state.lngText,
+                        onValueChange = onLngChange,
+                        modifier = Modifier.weight(1f),
+                        enabled = !writing,
+                        label = { Text("Longitud") },
+                        placeholder = { Text("Ej. -99.1332") },
+                        supportingText = state.lngError?.let { { Text(it) } },
+                        isError = state.lngError != null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        )
+                    )
+                }
+
                 if (!creating) {
                     Spacer(Modifier.height(24.dp))
                     HorizontalDivider(color = colors.outlineVariant)
@@ -258,6 +380,38 @@ internal fun EmployeeEditor(
                 }
             }
         }
+    }
+
+    if (showRationaleDialog) {
+        AlertDialog(
+            onDismissRequest = { showRationaleDialog = false },
+            title = { Text("Explicación sobre uso de Ubicación") },
+            text = {
+                Text(
+                    "Esta aplicación requiere permisos de ubicación (ACCESS_FINE_LOCATION y ACCESS_COARSE_LOCATION) para registrar las coordenadas GPS de la posición del empleado. La aplicación seguirá funcionando normalmente si deniegas el permiso o si ingresas las coordenadas manualmente."
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showRationaleDialog = false }) {
+                    Text("Cancelar")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRationaleDialog = false
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+                ) {
+                    Text("Conceder permiso")
+                }
+            }
+        )
     }
 
     if (showDeleteDialog) {
@@ -388,6 +542,9 @@ private fun EditorPreview() {
             connection = ConnectionStatus.ONLINE,
             writing = false,
             onChange = { _, _ -> },
+            onLatChange = {},
+            onLngChange = {},
+            onSetCoordinates = { _, _ -> },
             onBack = {},
             onSave = {},
             onDelete = {},

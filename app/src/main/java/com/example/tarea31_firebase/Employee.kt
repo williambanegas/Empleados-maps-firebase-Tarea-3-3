@@ -48,6 +48,8 @@ internal data class Employee(
     val id: String = "",
     val uid: String = "",
     val fields: Map<EmployeeField, String> = emptyMap(),
+    val latitud: Double? = null,
+    val longitud: Double? = null,
 ) {
     operator fun get(field: EmployeeField): String = fields[field].orEmpty()
 
@@ -63,7 +65,7 @@ internal data class Employee(
             .joinToString("")
             .uppercase(Locale.ROOT)
 
-    fun toDatabaseValues(): Map<String, Any> = buildMap {
+    fun toDatabaseValues(): Map<String, Any> = LinkedHashMap<String, Any>().apply {
         put("id", id)
         if (uid.isNotEmpty()) {
             put("uid", uid)
@@ -80,6 +82,8 @@ internal data class Employee(
                 },
             )
         }
+        latitud?.let { put("latitud", it) }
+        longitud?.let { put("longitud", it) }
     }
 }
 
@@ -87,6 +91,16 @@ internal fun DataSnapshot.toEmployee(): Employee? {
     val id = key ?: return null
     if (!hasChildren()) return null
     val uid = child("uid").value as? String ?: ""
+    val lat = when (val v = child("latitud").value) {
+        is Number -> v.toDouble()
+        is String -> v.toDoubleOrNull()
+        else -> null
+    }
+    val lng = when (val v = child("longitud").value) {
+        is Number -> v.toDouble()
+        is String -> v.toDoubleOrNull()
+        else -> null
+    }
     return Employee(
         id = id,
         uid = uid,
@@ -103,6 +117,8 @@ internal fun DataSnapshot.toEmployee(): Employee? {
                 text
             }
         },
+        latitud = lat,
+        longitud = lng,
     )
 }
 

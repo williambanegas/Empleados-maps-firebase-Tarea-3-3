@@ -60,13 +60,14 @@ class MainActivity : ComponentActivity() {
             Tarea31_FirebaseTheme {
                 val darkTheme = isSystemInDarkTheme()
                 val editor = directory.editor
+                val showMap = directory.showMap
                 val message = directory.message
                 val snackbar = remember { SnackbarHostState() }
                 var query by rememberSaveable { mutableStateOf("") }
 
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView)
-                        .isAppearanceLightStatusBars = editor != null && !darkTheme
+                        .isAppearanceLightStatusBars = (editor != null || showMap) && !darkTheme
                 }
                 LaunchedEffect(message) {
                     if (message != null) {
@@ -77,31 +78,45 @@ class MainActivity : ComponentActivity() {
 
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize()) {
-                        if (editor == null) {
-                            EmployeeDirectory(
-                                employees = directory.employees,
-                                connection = directory.connection,
-                                hasLoaded = directory.hasLoaded,
-                                readError = directory.readError,
-                                writing = directory.writing,
-                                query = query,
-                                onQueryChange = { query = it },
-                                onNew = { directory.openEditor() },
-                                onOpen = directory::openEditor,
-                                onRetry = directory::retryRead,
-                                onLogout = ::handleLogout,
-                                onCrashTest = CrashlyticsHelper::provocarCrashDePrueba,
-                            )
-                        } else {
-                            EmployeeEditor(
-                                state = editor,
-                                connection = directory.connection,
-                                writing = directory.writing,
-                                onChange = directory::edit,
-                                onBack = directory::closeEditor,
-                                onSave = directory::save,
-                                onDelete = directory::delete,
-                            )
+                        when {
+                            editor != null -> {
+                                EmployeeEditor(
+                                    state = editor,
+                                    connection = directory.connection,
+                                    writing = directory.writing,
+                                    onChange = directory::edit,
+                                    onLatChange = directory::editLat,
+                                    onLngChange = directory::editLng,
+                                    onSetCoordinates = directory::setCoordinates,
+                                    onBack = directory::closeEditor,
+                                    onSave = directory::save,
+                                    onDelete = directory::delete,
+                                )
+                            }
+                            showMap -> {
+                                EmployeeMapScreen(
+                                    employees = directory.employees,
+                                    onBack = directory::closeMap,
+                                    onOpenEmployee = directory::openEditor,
+                                )
+                            }
+                            else -> {
+                                EmployeeDirectory(
+                                    employees = directory.employees,
+                                    connection = directory.connection,
+                                    hasLoaded = directory.hasLoaded,
+                                    readError = directory.readError,
+                                    writing = directory.writing,
+                                    query = query,
+                                    onQueryChange = { query = it },
+                                    onNew = { directory.openEditor() },
+                                    onOpen = directory::openEditor,
+                                    onOpenMap = directory::openMap,
+                                    onRetry = directory::retryRead,
+                                    onLogout = ::handleLogout,
+                                    onCrashTest = CrashlyticsHelper::provocarCrashDePrueba,
+                                )
+                            }
                         }
                         SnackbarHost(
                             hostState = snackbar,

@@ -18,7 +18,11 @@ internal enum class ConnectionStatus { CONNECTING, ONLINE, OFFLINE, UNAVAILABLE 
 
 internal data class EditorState(
     val employee: Employee,
+    val latText: String = employee.latitud?.toString() ?: "",
+    val lngText: String = employee.longitud?.toString() ?: "",
     val errors: Map<EmployeeField, String> = emptyMap(),
+    val latError: String? = null,
+    val lngError: String? = null,
 )
 
 internal class EmployeeDirectoryViewModel : ViewModel() {
@@ -31,6 +35,8 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
     var readError by mutableStateOf<String?>(null)
         private set
     var editor by mutableStateOf<EditorState?>(null)
+        private set
+    var showMap by mutableStateOf(false)
         private set
     var writing by mutableStateOf(false)
         private set
@@ -98,13 +104,24 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
         ref.addValueEventListener(employeesListener)
     }
 
+    fun openMap() {
+        showMap = true
+    }
+
+    fun closeMap() {
+        showMap = false
+    }
+
     fun openEditor(employee: Employee = Employee()) {
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
             message = "Sesión no iniciada. Por favor, inicia sesión."
             return
         }
-        if (!writing) editor = EditorState(employee)
+        if (!writing) {
+            editor = EditorState(employee)
+            showMap = false
+        }
     }
 
     fun closeEditor() {
@@ -122,6 +139,37 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
         )
     }
 
+    fun editLat(text: String) {
+        val state = editor ?: return
+        if (writing) return
+        val err = if (text.isNotBlank()) {
+            val d = text.replace(',', '.').toDoubleOrNull()
+            if (d == null || d !in -90.0..90.0) "Latitud debe estar entre -90 y 90" else null
+        } else null
+        editor = state.copy(latText = text, latError = err)
+    }
+
+    fun editLng(text: String) {
+        val state = editor ?: return
+        if (writing) return
+        val err = if (text.isNotBlank()) {
+            val d = text.replace(',', '.').toDoubleOrNull()
+            if (d == null || d !in -180.0..180.0) "Longitud debe estar entre -180 y 180" else null
+        } else null
+        editor = state.copy(lngText = text, lngError = err)
+    }
+
+    fun setCoordinates(lat: Double, lng: Double) {
+        val state = editor ?: return
+        if (writing) return
+        editor = state.copy(
+            latText = lat.toString(),
+            lngText = lng.toString(),
+            latError = null,
+            lngError = null,
+        )
+    }
+
     fun save() {
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
@@ -135,11 +183,32 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
         val errors = EmployeeField.entries.mapNotNull { field ->
             field.error(employee[field])?.let { field to it }
         }.toMap()
-        editor = state.copy(errors = errors)
-        if (errors.isNotEmpty()) {
+
+        val latText = state.latText.trim()
+        val lngText = state.lngText.trim()
+        val latDouble = latText.replace(',', '.').toDoubleOrNull()
+        val lngDouble = lngText.replace(',', '.').toDoubleOrNull()
+
+        var latErr: String? = null
+        var lngErr: String? = null
+
+        if (latText.isNotEmpty() && (latDouble == null || latDouble !in -90.0..90.0)) {
+            latErr = "La latitud debe estar entre -90 y 90."
+        }
+        if (lngText.isNotEmpty() && (lngDouble == null || lngDouble !in -180.0..180.0)) {
+            lngErr = "La longitud debe estar entre -180 y 180."
+        }
+        if ((latText.isNotEmpty() && lngText.isEmpty()) || (latText.isEmpty() && lngText.isNotEmpty())) {
+            if (latText.isEmpty()) latErr = "Completa ambas coordenadas."
+            if (lngText.isEmpty()) lngErr = "Completa ambas coordenadas."
+        }
+
+        if (errors.isNotEmpty() || latErr != null || lngErr != null) {
+            editor = state.copy(errors = errors, latError = latErr, lngError = lngErr)
             message = "Revisa los campos marcados antes de guardar."
             return
         }
+
         val ref = writableReference() ?: return
         val creating = employee.id.isEmpty()
         if (!creating && hasLoaded && employees.none { it.id == employee.id }) {
@@ -147,18 +216,23 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
             return
         }
 
+        val updatedEmployee = employee.copy(
+            latitud = if (latText.isNotEmpty()) latDouble else null,
+            longitud = if (lngText.isNotEmpty()) lngDouble else null,
+        )
+
         if (creating) {
             val child = ref.push()
             val newUid = currentUser.uid
-            val values = employee.copy(
+            val values = updatedEmployee.copy(
                 id = requireNotNull(child.key),
                 uid = newUid,
             ).toDatabaseValues()
             child.setValue(values, writeResult("Empleado registrado.", "No se pudo registrar al empleado."))
         } else {
-            val updatedUid = employee.uid.ifEmpty { currentUser.uid }
-            val values = employee.copy(uid = updatedUid).toDatabaseValues()
-            ref.child(employee.id).updateChildren(
+            val updatedUid = updatedEmployee.uid.ifEmpty { currentUser.uid }
+            val values = updatedEmployee.copy(uid = updatedUid).toDatabaseValues()
+            ref.child(updatedEmployee.id).updateChildren(
                 values,
                 writeResult("Cambios guardados.", "No se pudieron guardar los cambios."),
             )
