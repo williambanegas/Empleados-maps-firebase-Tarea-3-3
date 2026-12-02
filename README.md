@@ -86,9 +86,12 @@ Aplicación Android basada en la **Tarea 3.2** (conectada a Firebase Realtime Da
 Capturas
 
 *Restriccion de la clave*
+
 <img width="829" height="627" alt="Restricción de la clave en Google Cloud" src="https://github.com/user-attachments/assets/05eab967-6439-4fba-9924-c9b11e5612b9" />
 
+
 *Empleados con Latitud y Longitud en FireBase*
+
 <img width="1279" height="602" alt="Empleado_Con_LatitudLongitud_1" src="https://github.com/user-attachments/assets/49c0bcf4-5d11-4787-a610-03a4cab2f4ed" />
 
 <img width="1305" height="627" alt="Empleado_Con_LatitudLongitud_2" src="https://github.com/user-attachments/assets/54e10ecd-b261-43ea-bd1b-8aa30b9c900c" />
