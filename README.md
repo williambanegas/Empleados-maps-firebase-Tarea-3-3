@@ -82,12 +82,17 @@ Aplicación Android basada en la **Tarea 3.2** (conectada a Firebase Realtime Da
 2. **Compilar y Ejecutar:**
    Ejecuta la app desde Android Studio en un emulador o dispositivo físico.
 
----
+----------------------------------------------------------------------------------------------------------------------
+Capturas
 
-## Capturas de Pantalla
+*Restriccion de la clave*
+<img width="829" height="627" alt="Restricción de la clave en Google Cloud" src="https://github.com/user-attachments/assets/05eab967-6439-4fba-9924-c9b11e5612b9" />
 
-<img width="1315" height="707" alt="Reporte Crashlytics" src="https://github.com/user-attachments/assets/2927e7fe-7e69-4571-a32e-ce1be58b2947" />
-<img width="1316" height="684" alt="Reporte Crashlytics_FireBase" src="https://github.com/user-attachments/assets/5bf90358-75f1-460a-aba8-8cbe91135ece" />
-<img width="1080" height="2400" alt="Screenshot_2026-12-01-20-54-10-685_com example tarea31_firebase" src="https://github.com/user-attachments/assets/361f638b-1459-4419-8e0a-8e3de4e82394" />
-<img width="1305" height="675" alt="Cap_Permitido" src="https://github.com/user-attachments/assets/3ab73a5e-38af-4425-960a-9901ed11f657" />
-<img width="1268" height="630" alt="Cap_Denegado" src="https://github.com/user-attachments/assets/4269d486-273b-47d1-90f0-d02c1b1f1c09" />
+*Empleados con Latitud y Longitud en FireBase*
+<img width="1279" height="602" alt="Empleado_Con_LatitudLongitud_1" src="https://github.com/user-attachments/assets/49c0bcf4-5d11-4787-a610-03a4cab2f4ed" />
+
+<img width="1305" height="627" alt="Empleado_Con_LatitudLongitud_2" src="https://github.com/user-attachments/assets/54e10ecd-b261-43ea-bd1b-8aa30b9c900c" />
+
+
+
+
